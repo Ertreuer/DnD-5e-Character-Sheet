@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>D&D Character Sheet</title>
+<meta name="claude:search" content="A D&D 2024 character sheet generator. Roll a random character or pick species, class, level and ability scores; modifiers, saves, skills, hit points and spell slots are calculated automatically. Dark fantasy style.">
+<style>
+:root{--bg:#0d0d0f;--card:#17171b;--ink:#e8e6ee;--mute:#8d8a99;--line:#2e2e36;--acc:#8b5cf6;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Georgia,serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 10px}h2{font-size:1rem;margin:0 0 6px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
+input:not([type=checkbox]),select,textarea{width:100%}
+button{cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.bar select{width:auto;flex:1}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:10px}
+.two{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:10px;break-inside:avoid}
+label{font-size:.8rem;color:var(--mute);display:block}
+.big{font-size:1.6rem;text-align:center}.card input,.card textarea{background:var(--bg)}
+.line{display:flex;gap:8px;align-items:center}.line b{margin-left:auto}
+footer{margin-top:24px;text-align:center;color:var(--mute);font-size:.85rem}
+@media print{:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#999;color-scheme:light}.bar,details,footer,#msg,#qs,#help,#start{display:none}body{font-size:11px}main{padding:0}.g{gap:5px;margin-bottom:5px}.ab{grid-template-columns:repeat(6,1fr)}.two{grid-template-columns:1fr 1fr}.card{padding:5px 8px}}
+body.home main>:not(#start){display:none!important}body:not(.home) #start{display:none}
+.top{flex-wrap:nowrap;align-items:stretch}.top select{min-width:0}
+details{position:relative}summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 14px}summary::-webkit-details-marker{display:none}
+details>div{position:absolute;right:0;top:calc(100% + 4px);z-index:5;width:210px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0008}
+details>div button{display:block;width:100%;text-align:left;border:0;margin:2px 0}
+#msg:empty{display:none}
+</style></head><body class="home"><main>
+<section id="start"><h1>🛡️ Character Sheet</h1><div class="g two">
+<div class="card"><h2>📄 Upload a sheet</h2><p>A fillable 5e PDF, blank or filled in. You can export your character into it.</p><button class="pri" id="upbtn">Upload PDF</button><input type="file" id="up" accept=".pdf,application/pdf" hidden></div>
+<div class="card"><h2>🔒 Local character</h2><p>Stays only in this browser. No export.</p><button class="pri" id="loc">Create local character</button></div>
+</div><button id="cont">Continue with saved characters</button><p id="smsg" role="status"></p></section>
+<h1>🛡️ Character Sheet</h1>
+<div class="bar top"><button id="home" aria-label="Start page" title="Start page">⌂</button><select id="pick" aria-label="Saved characters"></select><button class="pri" id="quick">✨ Quick Start</button><details id="menu"><summary aria-label="More actions" title="More actions">⋯</summary><div><button id="new">New character</button><button id="rnd">Random character</button><button id="exp">⬇ Save filled PDF</button><button id="choose">Choose PDF template</button><button id="del">Delete</button></div></details><input type="file" id="tpl" accept=".pdf,application/pdf" hidden></div>
+<p id="msg" role="status"></p>
+<div class="g" id="base"></div>
+<div class="g" id="subbox"></div>
+<div class="bar"><select id="method" aria-label="Ability score method"><option value="">Ability scores…</option><option value="pb">Point buy (27)</option><option value="roll">Roll (4d6 drop lowest)</option><option value="array">Standard array</option></select></div>
+<p id="pbinfo"></p>
+<div class="g ab" id="ab"></div>
+<div class="g" id="stats"></div>
+<div class="g two"><div class="card"><h2>Saving throws</h2><div id="saves"></div><h2 style="margin-top:8px">Spellcasting</h2><div id="spell"></div></div><div class="card"><h2>Skills</h2><div id="skills"></div></div></div>
+<div class="g two" id="texts"></div>
+<div class="card" id="help"><h2>📝 Prompt generator</h2><input id="qn" placeholder="Your question, e.g. Can I choose my own equipment at level 1?" aria-label="Your question"><button class="pri" id="mk" style="margin:6px 0">Generate prompt</button><div id="out" hidden><textarea id="pr" rows="8" aria-label="Generated prompt"></textarea><div class="bar" style="margin-top:6px"><button id="cp">Copy</button><a id="g0" target="_blank" rel="noopener">Open Claude</a><a id="g1" target="_blank" rel="noopener">Open ChatGPT</a></div></div></div>
+<footer>Made by Ertreuer · made with AI</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+var A=["STR","DEX","CON","INT","WIS","CHA"],$=function(i){return document.getElementById(i)};
+// species (PHB 2024): speed
+var R={Aasimar:30,Dragonborn:30,Dwarf:30,Elf:30,Gnome:30,Goliath:35,Halfling:30,Human:30,Orc:30,Tiefling:30};
+var SK=[["Acrobatics",1],["Animal Handling",4],["Arcana",3],["Athletics",0],["Deception",5],["History",3],["Insight",4],["Intimidation",5],["Investigation",3],["Medicine",4],["Nature",3],["Perception",4],["Performance",5],["Persuasion",5],["Religion",3],["Sleight of Hand",1],["Stealth",1],["Survival",4]];
+// class: hit die, saves, priority, number of skills, skill indexes, caster type, spell ability
+var C={Barbarian:[12,[0,2],[0,2,1,4,5,3],2,[1,3,7,10,11,17]],Bard:[8,[1,5],[5,1,2,4,3,0],3,SK.map(function(_,i){return i}),1,5],Cleric:[8,[4,5],[4,2,0,5,1,3],2,[5,6,9,13,14],1,4],Druid:[8,[3,4],[4,2,1,3,5,0],2,[1,2,6,9,10,11,14,17],1,4],Fighter:[10,[0,2],[0,2,1,4,3,5],2,[0,1,3,5,6,7,11,13,17]],Monk:[8,[0,1],[1,4,2,0,3,5],2,[0,3,5,6,14,16]],Paladin:[10,[4,5],[0,5,2,4,1,3],2,[3,6,7,9,13,14],2,5],Ranger:[10,[0,1],[1,4,2,0,3,5],3,[1,3,6,8,10,11,16,17],2,4],Rogue:[8,[1,3],[1,2,4,5,3,0],4,[0,3,4,6,7,8,11,13,15,16]],Sorcerer:[6,[2,5],[5,2,1,4,3,0],2,[2,4,6,7,13,14],1,5],Warlock:[8,[4,5],[5,2,1,4,3,0],2,[2,4,5,7,8,10,14],3,5],Wizard:[6,[3,4],[3,2,1,4,5,0],2,[2,5,6,8,9,10,14],1,3]};
+var BG={Acolyte:[6,14,"345","Magic Initiate (Cleric)"],Artisan:[8,13,"013","Crafter"],Charlatan:[4,15,"125","Skilled"],Criminal:[15,16,"123","Alert"],Entertainer:[0,12,"015","Musician"],Farmer:[1,10,"024","Tough"],Guard:[3,11,"034","Alert"],Guide:[16,17,"124","Magic Initiate (Druid)"],Hermit:[9,14,"245","Healer"],Merchant:[1,13,"235","Lucky"],Noble:[5,13,"035","Skilled"],Sage:[2,5,"234","Magic Initiate (Wizard)"],Sailor:[0,11,"014","Tavern Brawler"],Scribe:[8,11,"134","Skilled"],Soldier:[3,7,"012","Savage Attacker"],Wayfarer:[6,16,"145","Lucky"]};
+function bonus(cls,bg){var b=[0,0,0,0,0,0];C[cls][2].filter(function(a){return BG[bg][2].indexOf(a)>-1}).forEach(function(a,i){b[a]=[2,1,0][i]});return b}
+var SL="2|3|42|43|432|433|4331|4332|43331|43332|433321|433321|4333211|4333211|43332111|43332111|433321111|433331111|433332111|433332211".split("|");
+var F=[["name","Name"],["race","Species",Object.keys(R)],["cls","Class",Object.keys(C)],["lvl","Level",Array.from({length:20},function(_,i){return i+1})],["bg","Background",Object.keys(BG)],["align","Alignment",["Lawful Good","Neutral Good","Chaotic Good","Lawful Neutral","True Neutral","Chaotic Neutral","Lawful Evil","Neutral Evil","Chaotic Evil"]]];
+var T=[["equip","Equipment"],["attacks","Attacks"],["features","Features & traits"],["notes","Backstory & notes"]];
+var KEY="dnd-chars-v1",list=[],c;
+function rand(a){return a[Math.floor(Math.random()*a.length)]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+function fresh(){return{name:"",race:"Human",cls:"Fighter",lvl:1,bg:"Soldier",align:"True Neutral",base:[15,13,14,10,12,8],bon:bonus("Fighter","Soldier"),v:24,prof:[3,7],ac:"",equip:"",attacks:"",features:"",notes:""}}
+function classSkills(){var p=BG[c.bg].slice(0,2),pool=C[c.cls][4].filter(function(i){return p.indexOf(i)<0});for(var n=C[c.cls][3];n&&pool.length;n--)p.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);c.prof=p}
+function assign(v){v.sort(function(a,b){return b-a});C[c.cls][2].forEach(function(a,i){c.base[a]=v[i]})}
+function d46(){var d=[0,0,0,0].map(function(){return 1+Math.floor(Math.random()*6)}).sort();return d[1]+d[2]+d[3]}
+function sign(n){return(n<0?"":"+")+n}
+function calc(){
+ extras();
+ var k=C[c.cls],L=+c.lvl,pb=2+Math.floor((L-1)/4),s=A.map(function(_,i){return(+c.base[i]||0)+(+c.bon[i]||0)}),m=s.map(function(v){return Math.floor((v-10)/2)});
+ A.forEach(function(_,i){$("m"+i).textContent=sign(m[i]);$("s"+i).textContent="Total "+s[i]});
+ var hp=Math.max(1,k[0]+m[2])+(L-1)*Math.max(1,k[0]/2+1+m[2]);hp+=(c.race=="Dwarf"?L:0)+(BG[c.bg][3]=="Tough"?2*L:0);var init=m[1]+(BG[c.bg][3]=="Alert"?pb:0);
+ var ac=10+m[1]+(c.cls=="Barbarian"?m[2]:c.cls=="Monk"?m[4]:0);
+ var skill=function(i){return m[SK[i][1]]+(c.prof.indexOf(i)>-1?pb:0)};
+ var st=[["Hit points",hp],["Hit dice",L+"d"+k[0]],["Initiative",sign(init)],["Speed",R[c.race]+" ft"],["Proficiency",sign(pb)],["Passive Perception",10+skill(11)],["Origin feat",BG[c.bg][3]]];
+ $("stats").innerHTML='<div class="card"><label for="ac">Armor class (empty = unarmored '+ac+')</label><input id="ac" class="big" inputmode="numeric" placeholder="'+ac+'"></div>'+st.map(function(x){return'<div class="card"><label>'+x[0]+'</label><div class="big">'+x[1]+'</div></div>'}).join("");
+ $("ac").value=c.ac;$("ac").oninput=function(){c.ac=this.value;save()};
+ $("saves").innerHTML=A.map(function(a,i){var p=k[1].indexOf(i)>-1;return'<div class="line">'+(p?"●":"○")+" "+a+"<b>"+sign(m[i]+(p?pb:0))+"</b></div>"}).join("");
+ $("skills").innerHTML=SK.map(function(x,i){return'<label class="line" style="color:inherit;font-size:.9rem"><input type="checkbox" data-s="'+i+'"'+(c.prof.indexOf(i)>-1?" checked":"")+">"+x[0]+" ("+A[x[1]]+")<b>"+sign(skill(i))+"</b></label>"}).join("");
+ var t=k[5],txt="None";
+ if(t){var mod=m[k[6]];txt="Ability "+A[k[6]]+" · Save DC "+(8+pb+mod)+" · Attack "+sign(pb+mod)+"<br>";
+  if(t==3)txt+="Pact slots: "+(L<2?1:L<11?2:L<17?3:4)+" × level "+Math.min(5,Math.ceil(L/2));
+  else txt+="Slots: "+SL[(t==2?Math.ceil(L/2):L)-1].split("").map(function(n,i){return"L"+(i+1)+": "+"□".repeat(+n)}).join(" · ")}
+ $("spell").innerHTML=txt;
+}
+function render(){
+ $("pick").innerHTML=list.map(function(x,i){return"<option value="+i+">"+(x.name||"Unnamed").replace(/[<&]/g,"")+"</option>"}).join("");$("pick").value=list.indexOf(c);
+ F.forEach(function(f){$(f[0]).value=c[f[0]]});T.forEach(function(f){$(f[0]).value=c[f[0]]});
+ A.forEach(function(_,i){$("b"+i).value=c.base[i];$("x"+i).value=c.bon[i]});calc();
+}
+function add(){var l=c&&c.local;c=fresh();c.local=l;list.push(c)}
+$("base").innerHTML=F.map(function(f){return'<div><label for="'+f[0]+'">'+f[1]+"</label>"+(f[2]?'<select id="'+f[0]+'">'+f[2].map(function(o){return"<option>"+o+"</option>"}).join("")+"</select>":'<input id="'+f[0]+'">')+"</div>"}).join("");
+$("ab").innerHTML=A.map(function(a,i){return'<div class="card"><h2>'+a+'</h2><div class="big" id="m'+i+'"></div><label id="s'+i+'"></label><label>Base<input type="number" id="b'+i+'"></label><label>Bonus<input type="number" id="x'+i+'"></label></div>'}).join("");
+$("ab").style.gridTemplateColumns="repeat(auto-fit,minmax(95px,1fr))";
+$("texts").innerHTML=T.map(function(f){return'<div class="card"><h2>'+f[1]+'</h2><textarea id="'+f[0]+'" rows="5" aria-label="'+f[1]+'"></textarea></div>'}).join("");
+F.forEach(function(f){$(f[0]).oninput=function(){c[f[0]]=this.value;if(f[0]=="cls"||f[0]=="bg")c.bon=bonus(c.cls,c.bg);if(f[0]=="cls"||f[0]=="bg")classSkills();save();if(f[0]=="name"){$("pick").selectedOptions[0].textContent=this.value||"Unnamed"}else render()}});
+T.forEach(function(f){$(f[0]).oninput=function(){c[f[0]]=this.value;save()}});
+A.forEach(function(_,i){$("b"+i).oninput=function(){if(c.pb)return;c.base[i]=this.value;save();calc()};$("b"+i).onchange=function(){if(!c.pb)return;var v=Math.min(15,Math.max(8,Math.round(+this.value)||8)),b=c.base.slice();b[i]=v;while(spent(b)>27)b[i]--;c.base[i]=this.value=b[i];save();calc()};$("x"+i).oninput=function(){c.bon[i]=this.value;save();calc()}});
+$("skills").onchange=function(e){var i=+e.target.dataset.s;c.prof=c.prof.filter(function(x){return x!=i});if(e.target.checked)c.prof.push(i);save();calc()};
+$("pick").onchange=function(){c=list[this.value];render()};
+$("new").onclick=function(){add();save();render()};
+$("method").onchange=function(){var v=this.value;this.value="";if(!v)return;c.pb=v=="pb";if(v=="pb")c.base=[8,8,8,8,8,8];else assign(v=="roll"?[0,0,0,0,0,0].map(d46):[15,14,13,12,10,8]);save();render()};
+$("rnd").onclick=function(){add();F.slice(1).forEach(function(f){c[f[0]]=rand(f[2])});c.name=rand(["Ael","Bran","Cor","Dar","Eli","Fen","Ka","Mira","Tor","Vex"])+rand(["a","dric","wyn","ion","ra","gar","is","eth"]);assign([0,0,0,0,0,0].map(d46));c.bon=bonus(c.cls,c.bg);classSkills();save();render()};
+var armed;
+$("del").onclick=function(){var b=this;if(!armed){b.textContent="Really delete?";armed=setTimeout(function(){armed=0;b.textContent="Delete"},3000);return}clearTimeout(armed);armed=0;b.textContent="Delete";list.splice(list.indexOf(c),1);if(list.length)c=list[0];else add();save();render()};
+
+// subclasses (PHB 2024), all from level 3
+var SUB={Barbarian:"Berserker|Wild Heart|World Tree|Zealot",Bard:"Dance|Glamour|Lore|Valor",Cleric:"Life|Light|Trickery|War",Druid:"Land|Moon|Sea|Stars",Fighter:"Battle Master|Champion|Eldritch Knight|Psi Warrior",Monk:"Mercy|Shadow|Elements|Open Hand",Paladin:"Devotion|Glory|Ancients|Vengeance",Ranger:"Beast Master|Fey Wanderer|Gloom Stalker|Hunter",Rogue:"Arcane Trickster|Assassin|Soulknife|Thief",Sorcerer:"Aberrant|Clockwork|Draconic|Wild Magic",Warlock:"Archfey|Celestial|Fiend|Great Old One",Wizard:"Abjurer|Diviner|Evoker|Illusionist"};
+function subOn(){return !!c.sub&&+c.lvl>=3&&SUB[c.cls].split("|").indexOf(c.sub)>-1}
+function spent(b){return b.reduce(function(t,v){v=+v;return t+(v-8)+Math.max(0,v-13)},0)}
+function extras(){
+ ["exp","choose","msg"].forEach(function(i){$(i).hidden=!!c.local});
+ [["race","races",c.race],["cls","classes",c.cls],["bg","backgrounds",c.bg]].forEach(function(x){
+  var a=$("l"+x[0]);if(!a){a=document.createElement("a");a.id="l"+x[0];a.target="_blank";a.rel="noopener";a.textContent="i";a.title="Open on 5e.tools";a.setAttribute("aria-label","Info on 5e.tools");a.style.cssText="display:inline-block;width:18px;height:18px;margin-left:6px;border:1px solid var(--acc);border-radius:50%;text-align:center;line-height:16px;font-style:italic;text-decoration:none;color:var(--acc)";$(x[0]).parentNode.querySelector("label").appendChild(a)}
+  a.href="https://5e.tools/"+x[1]+".html#"+encodeURIComponent(x[2].toLowerCase())+"_xphb";
+ });
+ var opts=SUB[c.cls].split("|");
+ if(+c.lvl<3){$("subbox").innerHTML="<label>Subclass unlocks at level 3</label>"}
+ else{$("subbox").innerHTML='<div><label for="sub">Subclass</label><select id="sub"><option value="">– choose –</option>'+opts.map(function(o){return"<option>"+o+"</option>"}).join("")+"</select></div>";$("sub").value=opts.indexOf(c.sub)>-1?c.sub:"";$("sub").onchange=function(){c.sub=this.value;save()}}
+ $("pbinfo").textContent=c.pb?"Point buy: "+(27-spent(c.base))+" of 27 points left (scores 8–15, before bonuses).":"";
+}
+try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+var OR={"High Elf":"Elf","Hill Dwarf":"Dwarf","Lightfoot Halfling":"Halfling","Rock Gnome":"Gnome","Half-Elf":"Human","Half-Orc":"Orc"},OB={"Folk Hero":"Farmer",Outlander:"Guide",Urchin:"Wayfarer"};
+list.forEach(function(x){if(x.v==24)return;x.race=OR[x.race]||x.race;x.bg=OB[x.bg]||x.bg;x.bon=bonus(x.cls,x.bg);x.v=24});
+if(list.length)c=list[0];else add();render();
+
+var dlp=window.claude&&window.claude.use?window.claude.use("downloads"):Promise.resolve(null);
+var tpl=null;
+function say(t){$("msg").textContent=t}
+function store(mode,fn){return new Promise(function(res,rej){var o=indexedDB.open("dnd-sheet",1);o.onupgradeneeded=function(){o.result.createObjectStore("t")};o.onerror=function(){rej(o.error)};o.onsuccess=function(){var q=fn(o.result.transaction("t",mode).objectStore("t"));q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}})}
+function ready(){$("choose").textContent="Change template"}
+try{store("readonly",function(x){return x.get("pdf")}).then(function(b){if(b&&!tpl){tpl=b;ready();say("Template stored. Press “Save filled PDF”.")}}).catch(function(){})}catch(e){}
+$("choose").onclick=function(){$("tpl").click()};
+$("tpl").onchange=function(){
+ var f=this.files[0];this.value="";if(!f)return;
+ tpl=f;ready();say("Template loaded. Now press “Save filled PDF”.");
+ try{store("readwrite",function(x){return x.put(f,"pdf")}).catch(function(){})}catch(e){}
+};
+$("exp").onclick=async function(){
+ if(!tpl){say("Choose the blank sheet first (button “1. Choose blank sheet”).");return}
+ say("Creating PDF…");
+ try{
+  if(!window.PDFLib)throw new Error("PDF library did not load");
+  var doc=await PDFLib.PDFDocument.load(await tpl.arrayBuffer(),{ignoreEncryption:true}),form=doc.getForm(),map={},n=0;
+  var key=function(x){return x.replace(/\s+/g," ").trim().toLowerCase()};
+  form.getFields().forEach(function(f){map[key(f.getName())]=f});
+  var clean=function(v){return String(v).replace(/[^\n\x20-\x7E\xA0-\xFF’‘“”–—…•€]/g,"?")};
+  var set=function(name,v,size){var f=map[key(name)];if(!f||v===""||!f.setText)return;try{if(size)f.setFontSize(size);f.setText(clean(v));n++}catch(e){}};
+  var tick=function(num){var f=map["check box "+num];if(f&&f.check)f.check()};
+  var txt=function(e){return e.textContent},big=[].map.call(document.querySelectorAll("#stats div.big"),txt);
+  var sv=[].map.call(document.querySelectorAll("#saves b"),txt),sk=[].map.call(document.querySelectorAll("#skills b"),txt);
+  set("CharacterName",c.name);set("CharacterName 2",c.name);set("ClassLevel",c.cls+(subOn()?" ("+c.sub+")":"")+" "+c.lvl);set("Race",c.race);set("Background",c.bg);set("Alignment",c.align);
+  var mods=["STRmod","DEXmod","CONmod","INTmod","WISmod","CHAmod"];
+  A.forEach(function(a,i){set(a,$("s"+i).textContent.replace("Total ",""));set(mods[i],$("m"+i).textContent)});
+  set("AC",c.ac||$("ac").placeholder);set("HPMax",big[0]);set("HDTotal",big[1]);set("HD",big[1]);set("Initiative",big[2]);set("Speed",big[3]);set("ProfBonus",big[4]);set("Passive",big[5]);
+  ["Strength","Dexterity","Constitution","Intelligence","Wisdom","Charisma"].forEach(function(x,i){set("ST "+x,sv[i]);if(C[c.cls][1].indexOf(i)>-1)tick([11,18,19,20,21,22][i])});
+  SK.forEach(function(x,i){set(i==1?"Animal":i==15?"SleightofHand":x[0],sk[i]);if(c.prof.indexOf(i)>-1)tick(23+i)});
+  set("Equipment",c.equip,9);set("AttacksSpellcasting",c.attacks,9);set("Features and Traits","Origin feat: "+BG[c.bg][3]+"\n"+c.features,9);set("Backstory",c.notes,9);
+  var k=C[c.cls],t=k[5],L=+c.lvl;
+  if(t){var mod=+$("m"+k[6]).textContent,pb=+big[4];set("Spellcasting Class 2",c.cls);set("SpellcastingAbility 2",A[k[6]]);set("SpellSaveDC 2",8+pb+mod);set("SpellAtkBonus 2",sign(pb+mod));
+   if(t==3)set("SlotsTotal "+(18+Math.min(5,Math.ceil(L/2))),L<2?1:L<11?2:L<17?3:4);
+   else SL[(t==2?Math.ceil(L/2):L)-1].split("").forEach(function(v,i){set("SlotsTotal "+(19+i),v)})}
+  if(!n){say("No matching fields found. Please use the fillable official 5e sheet (2014).");return}
+  var d=await dlp;if(!d){say("Saving files isn’t available in this view.");return}
+  await d.save({filename:(c.name||"character").replace(/[^\w-]+/g,"-")+".pdf",data:new Blob([await doc.save()],{type:"application/pdf"})});
+  say("Filled "+n+" fields.");
+ }catch(e){say(e&&e.code=="declined"?"Download cancelled.":"Export failed: "+(e&&e.message||e))}
+};
+
+// Starter packs: reason, AC (0 = unarmored), weapons [name, ability, die], gear, features, cantrips, level 1 spells
+var P={
+Barbarian:["Rage, soak up hits and swing a huge axe.",0,[["Greataxe",0,12],["Handaxe (thrown)",0,6]],"Greataxe, 4 handaxes, explorer's pack","Rage (2 uses): bonus action, +2 damage, resist physical damage\nUnarmored Defense\nWeapon Mastery"],
+Fighter:["Tough and reliable, easy to play.",19,[["Longsword",0,8]],"Chain mail, shield, longsword, light crossbow, dungeoneer's pack","Fighting Style: Defense (+1 AC, included)\nSecond Wind (2 uses): bonus action, heal 1d10+1\nWeapon Mastery"],
+Paladin:["A holy knight who protects others.",18,[["Longsword",0,8],["Javelin",0,6]],"Chain mail, shield, longsword, javelins, holy symbol, priest's pack","Lay on Hands: 5 HP per long rest\nWeapon Mastery",[],["Bless","Cure Wounds"]],
+Cleric:["Heals the group and still wears heavy armor.",18,[["Mace",0,6]],"Chain mail, shield, mace, holy symbol, priest's pack","Divine Order: Protector (heavy armor, martial weapons)",["Sacred Flame","Guidance","Light"],["Guiding Bolt","Healing Word","Bless","Cure Wounds"]],
+Rogue:["Sneaky, skilled, and one precise strike.",["l"],[["Rapier",1,8],["Shortbow",1,6]],"Leather armor, rapier, shortbow, 2 daggers, thieves' tools, burglar's pack","Sneak Attack +1d6\nExpertise: double proficiency on 2 skills (add by hand)\nThieves' Cant\nWeapon Mastery"],
+Monk:["Fast, unarmored, fights with fists.",0,[["Spear",1,6],["Unarmed (bonus action)",1,6]],"Spear, 5 daggers, explorer's pack","Martial Arts\nUnarmored Defense"],
+Ranger:["A hunter who shoots from far away.",["r"],[["Longbow",1,8],["Shortsword",1,6]],"Studded leather, longbow and 20 arrows, scimitar, shortsword, explorer's pack","Favored Enemy: Hunter's Mark twice without a slot\nWeapon Mastery",[],["Cure Wounds","Goodberry"]],
+Wizard:["The widest choice of spells, needs some planning.",0,[["Quarterstaff",0,6]],"Quarterstaff, spellbook, scholar's pack","Arcane Recovery\nRitual Adept",["Fire Bolt","Mage Hand","Light"],["Mage Armor","Magic Missile","Shield","Sleep","Detect Magic","Thunderwave"]],
+Sorcerer:["Magic in your blood, few spells, easy to use.",0,[["Spear",0,6]],"Spear, 2 daggers, arcane focus, dungeoneer's pack","Innate Sorcery (2 uses)",["Fire Bolt","Light","Mage Hand","Prestidigitation"],["Magic Missile","Shield"]],
+Warlock:["A pact with a dark power, one strong blast.",["l"],[["Dagger",1,4]],"Leather armor, sickle, 2 daggers, arcane focus, scholar's pack","Eldritch Invocation: Armor of Shadows",["Eldritch Blast","Minor Illusion"],["Hex","Armor of Agathys"]],
+Bard:["Talk your way through and support friends.",["l"],[["Dagger",1,4]],"Leather armor, 2 daggers, lute, entertainer's pack","Bardic Inspiration (d6): bonus action, help an ally",["Vicious Mockery","Prestidigitation"],["Healing Word","Faerie Fire","Thunderwave","Dissonant Whispers"]],
+Druid:["Nature magic, animals and plants.",["h"],[["Sickle",0,4]],"Leather armor, shield, sickle, druidic focus, explorer's pack","Druidic (Speak with Animals always prepared)\nPrimal Order",["Produce Flame","Shillelagh"],["Entangle","Healing Word","Goodberry","Faerie Fire"]]};
+var STYLE={"Hit hard up close":["Barbarian","Fighter"],"Protect and heal":["Paladin","Cleric"],"Sneak and strike":["Rogue","Monk"],"Shoot or explore the wild":["Ranger","Druid"],"Cast powerful magic":["Wizard","Sorcerer","Warlock"],"Talk and support":["Bard"]};
+var pickQ={},box=$("qs");
+function ask(title,opts,next){
+ box.hidden=false;box.innerHTML="<h2>"+title+"</h2>";
+ opts.concat([["Cancel"]]).forEach(function(o){var b=document.createElement("button");b.textContent=o[1]?o[0]+" – "+o[1]:o[0];b.style.cssText="display:block;width:100%;text-align:left;margin:5px 0";b.onclick=function(){if(o[0]=="Cancel")box.hidden=true;else next(o[0])};box.appendChild(b)});
+}
+$("quick").onclick=function(){
+ ask("What do you want to do when things get dangerous?",Object.keys(STYLE).map(function(k){return[k]}),function(st){
+  ask("Which sounds more like you?",STYLE[st].map(function(k){return[k,P[k][0]]}),function(cl){pickQ.cls=cl;
+   ask("What did you do before adventuring?",Object.keys(BG).map(function(b){return[b,SK[BG[b][0]][0]+" & "+SK[BG[b][1]][0]]}),function(bg){pickQ.bg=bg;
+    ask("Who are you?",Object.keys(R).map(function(r){return[r]}).concat([["Surprise me"]]),function(r){build(r=="Surprise me"?rand(Object.keys(R)):r)});
+   });
+  });
+ });
+};
+function build(race){
+ var old=c,n=fresh(),k=P[pickQ.cls];n.local=c.local;c=n;n.cls=pickQ.cls;n.bg=pickQ.bg;n.race=race; assign([15,14,13,12,10,8]);n.bon=bonus(n.cls,n.bg);classSkills();
+ var free=function(a){return a.filter(function(i){return n.prof.indexOf(i)<0})};
+ if(race=="Elf")n.prof.push(free([11,6,17])[0]);
+ if(race=="Human")n.prof.push(rand(free(SK.map(function(_,i){return i}))));
+ var m=n.base.map(function(v,i){return Math.floor((v+n.bon[i]-10)/2)}),a=k[1];
+ n.ac=!a?"":typeof a=="number"?String(a):String({l:11+m[1],r:12+m[1],d:13+m[1],h:13+m[1]}[a[0]]);
+ n.attacks=k[2].map(function(w){var x=m[w[1]];return w[0]+": "+sign(x+2)+" to hit, 1d"+w[2]+(w[0]=="Unarmed (bonus action)"||x?sign(x):"")+" damage"}).join("\n");
+ n.equip=k[3];n.features=k[4]+(race=="Human"?"\nHuman: choose one extra Origin feat":"");
+ if(k[6]){var sm=m[C[n.cls][6]],sp=k[6];
+  n.features+=(k[5].length?"\nCantrips: "+k[5].join(", "):"")+"\nLevel 1 spells: "+sp.join(", ")+(n.cls=="Wizard"?" (spellbook; prepare 4)":"")}
+ n.name=rand(["Ael","Bran","Cor","Dar","Fen","Mira","Tor","Vex"])+rand(["a","dric","wyn","ion","ra","is","eth"]);
+ n.notes="On your turn: move, take 1 action (attack, spell, dash, dodge, help) and maybe 1 bonus action.";
+ c=old;
+ ask("Your hero: "+n.name+", "+race+" "+n.cls+" ("+n.bg+"). "+k[0],[["Use this character","you can still change everything"]],function(){list.push(n);c=n;save();render();box.hidden=true});
+}
+
+function links(){var q=encodeURIComponent($("pr").value);$("g0").href="https://claude.ai/new?q="+q;$("g1").href="https://chatgpt.com/?q="+q}
+function copy(){var t=$("pr");try{navigator.clipboard.writeText(t.value).then(function(){$("cp").textContent="Copied"},function(){t.select()})}catch(e){t.select()}}
+$("mk").onclick=function(){
+ var q=$("qn").value.trim()||"Explain what I can do with this character on my turn.";
+ $("pr").value="You are a friendly D&D rules helper for beginners. Use the 2024 rules (Player's Handbook 2024). Answer briefly and in the language of my question. Say so if you are unsure or if it is up to the DM.\n\nMy character: level "+c.lvl+" "+c.race+" "+c.cls+(subOn()?" ("+c.sub+")":"")+", background "+c.bg+".\nScores: "+A.map(function(a,i){return a+" "+$("s"+i).textContent.replace("Total ","")}).join(", ")+"."+(c.equip?"\nEquipment: "+c.equip:"")+(c.features?"\nFeatures: "+c.features:"")+"\n\nMy question: "+q;
+ $("out").hidden=false;$("cp").textContent="Copy";links();
+};
+$("pr").oninput=links;$("cp").onclick=copy;
+function enter(){document.body.classList.remove("home");$("out").hidden=true;render();window.scrollTo(0,0)}
+function sinfo(){$("cont").hidden=!list.some(function(x){return x.name})}
+$("home").onclick=function(){document.body.classList.add("home");$("smsg").textContent="";sinfo()};
+$("cont").onclick=enter;
+$("loc").onclick=function(){add();c.local=true;save();enter()};
+$("upbtn").onclick=function(){$("up").click()};
+$("up").onchange=async function(){
+ var f=this.files[0];this.value="";if(!f)return;
+ try{
+  var form=(await PDFLib.PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true})).getForm(),map={};
+  form.getFields().forEach(function(x){map[x.getName().replace(/\s+/g," ").trim().toLowerCase()]=x});
+  if(!Object.keys(map).length){$("smsg").textContent="This PDF has no fillable fields.";return}
+  var get=function(n){var x=map[n.toLowerCase()];try{return(x&&x.getText&&x.getText())||""}catch(e){return""}};
+  add();c.local=false;tpl=f;ready();
+  var name=get("CharacterName");
+  if(name){
+   c.name=name;var cl=get("ClassLevel");
+   c.cls=Object.keys(C).filter(function(k){return cl.indexOf(k)>-1})[0]||c.cls;c.lvl=Math.min(20,Math.max(1,parseInt((cl.match(/\d+/)||[1])[0])));
+   if(R[get("Race")])c.race=get("Race");if(BG[get("Background")])c.bg=get("Background");
+   if(A.every(function(a){return+get(a)})){c.base=A.map(function(a){return+get(a)});c.bon=[0,0,0,0,0,0]}else c.bon=bonus(c.cls,c.bg);
+   c.equip=get("Equipment");c.attacks=get("AttacksSpellcasting");c.features=get("Features and Traits");c.notes=get("Backstory");classSkills();
+  }else{try{store("readwrite",function(x){return x.put(f,"pdf")}).catch(function(){})}catch(e){}}
+  save();enter();say(name?"Imported “"+name+"”. Please check species, skills and other values.":"Template loaded. “Save filled PDF” fills it in.");
+ }catch(e){$("smsg").textContent="Could not read this PDF."}
+};
+$("menu").addEventListener("click",function(e){if(e.target.tagName=="BUTTON"&&e.target.id!="del")this.open=false});
+document.addEventListener("click",function(e){if(!$("menu").contains(e.target))$("menu").open=false});
+sinfo();
+</script></body></html>
